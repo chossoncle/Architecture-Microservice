@@ -1,0 +1,35 @@
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel
+from uuid import uuid4, UUID
+from datetime import datetime
+from .api import TaskCreate, TaskPatch, TaskUpdate, create_task, delete_task, list_tasks, patch_task, put_task, read_task
+
+
+app = FastAPI()
+
+@app.get("/tasks")
+def list_tasks_endpoint():
+    return list_tasks()
+
+@app.get("/tasks/{task_id}")
+def read_task_endpoint(task_id: UUID):
+    return read_task(task_id)
+
+@app.post("/tasks", status_code=status.HTTP_201_CREATED)
+def create_task_endpoint(task_in: TaskCreate):
+    return create_task(task_in)
+
+@app.put("/tasks/{task_id}")
+def put_task_endpoint(task_id: UUID, task_in: TaskUpdate):
+    return put_task(task_id, task_in)
+
+
+@app.patch("/tasks/{task_id}")
+def patch_task_endpoint(task_id: UUID, task_in: TaskPatch):
+    return patch_task(task_id, task_in) 
+
+
+@app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_task_endpoint(task_id: UUID):
+    return delete_task(task_id)
+

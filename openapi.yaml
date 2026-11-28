@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: Task Management API
+  version: 1.0.0
+  description: API REST de gestion de tâches (TP Architecture Microservices)
+
+paths:
+  /health:
+    get:
+      summary: Sonde de santé du service
+      tags:
+        - System
+      responses:
+        "200":
+          description: Le service est opérationnel
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /tasks:
+    get:
+      summary: Lister les tâches
+      tags:
+        - Tasks
+      parameters:
+        - name: is_done
+          in: query
+          required: false
+          description: Filtrer les tâches par statut (true ou false)
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          required: false
+          description: Trier par date de création ('creation_date' ou '-creation_date')
+          schema:
+            type: string
+            enum:
+              - creation_date
+              - -creation_date
+      responses:
+        "200":
+          description: Liste des tâches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+    post:
+      summary: Créer une nouvelle tâche
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskCreate"
+      responses:
+        "201":
+          description: Tâche créée avec succès
+          headers:
+            Location:
+              description: URI de la ressource créée
+              schema:
+                type: string
+                example: /tasks/0193a7c2-5b1e-7c3a-9f4e-2d6b8a1c4e7f
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "422":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPValidationError"
+
+  /tasks/{task_id}:
+    parameters:
+      - name: task_id
+        in: path
+        required: true
+        description: Identifiant unique (UUID) de la tâche
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      summary: Récupérer une tâche par son identifiant
+      tags:
+        - Tasks
+      responses:
+        "200":
+          description: Détails de la tâche
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Tâche introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      summary: Remplacer intégralement une tâche
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: Tâche mise à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Tâche introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflit métier (impossible d'annuler une tâche déjà terminée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    patch:
+      summary: Modifier partiellement une tâche (JSON Merge Patch)
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskPatch"
+      responses:
+        "200":
+          description: Tâche partiellement mise à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Tâche introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflit métier (impossible d'annuler une tâche déjà terminée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      summary: Supprimer une tâche
+      tags:
+        - Tasks
+      responses:
+        "204":
+          description: Tâche supprimée (aucun contenu renvoyé)
+        "404":
+          description: Tâche introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - description
+        - is_done
+        - creation_date
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "0193a7c2-5b1e-7c3a-9f4e-2d6b8a1c4e7f"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: "Finir le TP REST"
+        is_done:
+          type: boolean
+          default: false
+          example: false
+        creation_date:
+          type: string
+          format: date-time
+          example: "2026-11-28T10:30:00+01:00"
+
+    TaskCreate:
+      type: object
+      required:
+        - description
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: "Finir le TP REST"
+        is_done:
+          type: boolean
+          default: false
+
+    TaskUpdate:
+      type: object
+      required:
+        - description
+        - is_done
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: "Finir le TP REST et le tester avec curl"
+        is_done:
+          type: boolean
+          example: true
+
+    TaskPatch:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          nullable: true
+        is_done:
+          type: boolean
+          nullable: true
+          example: true
+
+    ErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          example: "Task not found"
+
+    HTTPValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  anyOf:
+                    - type: string
+                    - type: integer
+              msg:
+                type: string
+              type:
+                type: string

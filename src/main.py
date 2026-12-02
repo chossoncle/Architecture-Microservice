@@ -1,11 +1,12 @@
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, Depends
 from pydantic import BaseModel
 from uuid import uuid4, UUID
 from datetime import datetime
 from .api import TaskCreate, TaskPatch, TaskUpdate, create_task, delete_task, list_tasks, patch_task, put_task, read_task
+from .auth import get_current_user
 
 
-app = FastAPI()
+app = FastAPI(dependencies=[Depends(get_current_user)])
 
 @app.get("/tasks")
 def list_tasks_endpoint():

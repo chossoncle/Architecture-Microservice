@@ -11,6 +11,7 @@ PRIVATE_KEY_PATH = Path(__file__).parent.parent / "keys" / "private.pem"
 
 def main():
     user = sys.argv[1] if len(sys.argv) > 1 else "ana"
+    role = [sys.argv[2]] if len(sys.argv) > 2 else []
 
     private_key = PRIVATE_KEY_PATH.read_text()
 
@@ -19,6 +20,7 @@ def main():
         "iss": ISSUER,
         "sub": user,
         "aud": AUDIENCE,
+        "roles": role,
         "iat": now,
         "exp": now+LIFETIME,
     }

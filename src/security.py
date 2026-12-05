@@ -4,6 +4,16 @@ from pathlib import Path
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from dataclasses import dataclass
+
+@dataclass
+class CurrentUser:
+    id: str
+    roles: list[str]
+
+    @property
+    def is_admin(self) -> bool:
+        return "admin" in self.roles
 
 PUBLIC_KEY_PATH = Path(os.getenv("JWT_PUBLIC_KEY_PATH", Path(__file__).parent.parent /"keys"/"public.pem"))
 PUBLIC_KEY = PUBLIC_KEY_PATH.read_text()
@@ -37,4 +47,7 @@ def get_current_user(
             headers={"WWW-Authenticate" : "Bearer"},
         )
 
-    return payload["sub"]
+    return CurrentUser(
+        id=payload["sub"],
+        roles=payload.get("roles", [])
+    )

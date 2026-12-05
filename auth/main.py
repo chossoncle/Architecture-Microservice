@@ -28,6 +28,11 @@ GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 GOOGLE_JWKS_URI = "https://www.googleapis.com/oauth2/v3/certs"
 GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"]
+ADMIN_EMAILS = {
+    email.strip()
+    for email in os.getenv("ADMIN_EMAILS", "").split(",")
+    if email.strip()
+}
 
 google_jwks = PyJWKClient(GOOGLE_JWKS_URI)
 
@@ -36,12 +41,13 @@ PENDING_LOGINS: dict[str, str] = {}
 app = FastAPI()
 
 
-def issue_token(user_id: str) -> str:
+def issue_token(user_id: str, roles: list[str]) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "iss": ISSUER,
         "sub": user_id,
         "aud": AUDIENCE,
+        "roles": roles,
         "iat": now,
         "exp": now+LIFETIME,
     }
@@ -115,9 +121,12 @@ def callback(code: str, state: str):
             detail=f"invalid Google ID token: {e}",
         )
     user_id = claims["sub"]
+    email = claims.get("email")
+    is_admin = email in ADMIN_EMAILS and claims.get("email_verified")
     if user_id not in USERS:
         USERS[user_id] = {
             "name": claims.get("name"),
-            "email": claims.get("email"),
+            "email": email,
+            "roles": ["admin"] if is_admin else []
         }
-    return {"token": issue_token(user_id)}
+    return {"token": issue_token(user_id, USERS[user_id].get("roles"))}

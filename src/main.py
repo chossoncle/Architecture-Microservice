@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from uuid import uuid4, UUID
 from datetime import datetime
 from .api import TaskCreate, TaskPatch, TaskUpdate, create_task, delete_task, list_tasks, patch_task, put_task, read_task
-from .auth import get_current_user
+from .security import get_current_user
 
 
 app = FastAPI(dependencies=[Depends(get_current_user)])

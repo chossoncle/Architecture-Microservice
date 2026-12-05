@@ -6,3 +6,4 @@ wheels/
 *.egg-info
 .venv
 keys/private.pem
+.env

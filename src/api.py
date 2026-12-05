@@ -10,6 +10,7 @@ class Task(BaseModel):
     description : str
     is_done : bool = False
     creation_date : datetime
+    owner_id : str
 
 class TaskCreate(BaseModel):
     description : str
@@ -25,30 +26,31 @@ class TaskPatch(BaseModel):
 
 tasks: list[Task] = []
 
-def list_tasks():
-    return tasks
+def list_tasks(user_id):
+    return [task for task in tasks if task.owner_id == user_id]
 
-def read_task(task_id: UUID):
+def read_task(task_id: UUID, user_id: str):
     for task in tasks:
-        if task.id == task_id:
+        if task.id == task_id and task.owner_id == user_id:
             return task
     raise HTTPException(status_code=404, detail="Task not found");
 
-def create_task(task_in: TaskCreate):
+def create_task(task_in: TaskCreate, user_id: str):
     task_id = uuid4()
     created = datetime.now().astimezone()
     new_task = Task(
         id = task_id,
         description = task_in.description,
         is_done = task_in.is_done,
-        creation_date = created
+        creation_date = created,
+        owner_id = user_id
     )
     tasks.append(new_task)
     return new_task
 
-def put_task(task_id: UUID, task_in: TaskUpdate):
+def put_task(task_id: UUID, task_in: TaskUpdate, user_id: str):
     for i, task in enumerate(tasks):
-        if task.id == task_id:
+        if task.id == task_id and task.owner_id == user_id:
             break       
     else:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -60,9 +62,9 @@ def put_task(task_id: UUID, task_in: TaskUpdate):
         task.is_done = task_in.is_done
     return task
 
-def patch_task(task_id: UUID, task_in: TaskPatch):
+def patch_task(task_id: UUID, task_in: TaskPatch, user_id: str):
     for task in tasks:
-        if task.id == task_id:
+        if task.id == task_id and task.owner_id == user_id:
             break
     else:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -75,9 +77,9 @@ def patch_task(task_id: UUID, task_in: TaskPatch):
         task.is_done = update_data["is_done"]
     return task
 
-def delete_task(task_id: UUID):
+def delete_task(task_id: UUID, user_id: str):
     for task in tasks:
-        if task.id == task_id:
+        if task.id == task_id and task.owner_id == user_id:
             tasks.remove(task)
             return
     raise HTTPException(status_code=404, detail="Task not found")
